@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Deck</title>
+
+<!-- Fonts: Fraunces (editorial serif), Inter (sans), Newsreader (anthropic serif), JetBrains Mono (code) -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,900;1,9..144,400;1,9..144,600&family=Inter:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+
+<!-- Chart.js (only external runtime dependency; remove if the deck has no charts) -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"
+        integrity="sha384-9nhczxUqK87bcKHh20fSQcTGD4qq5GhayNYSYWqwBkINBhOfQLg/P5HG5lF1urn4"
+        crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+<style>
+/* =========================================================================
+   DESIGN TOKENS  —  default theme lives in :root. Other themes override it.
+   The whole visual system is driven by these variables. To add a brand
+   theme, copy a body.theme-* block and swap values (see references/templates.md).
+   ========================================================================= */
+:root{
+  --bg:#F4EAD0;            /* slide background  */
+  --bg-grad:none;          /* optional radial/linear glow layered over --bg */
+  --surface:#FCF7EC;       /* card surface      */
+  --surface-2:#F0E4C8;     /* secondary surface */
+  --ink:#1B1714;           /* primary text      */
+  --ink-soft:#6B6258;      /* secondary text    */
+  --accent:#BE3A1E;        /* brand accent      */
+  --accent-2:#BE3A1E;      /* secondary accent for charts/gradients */
+  --accent-soft:rgba(190,58,30,.12); /* tint fill */
+  --accent-ink:#FFFFFF;    /* text on accent    */
+  --border:rgba(27,23,20,.14);
+  --shadow:0 18px 50px -20px rgba(27,23,20,.30);
+  --shadow-soft:0 8px 24px -12px rgba(27,23,20,.25);
+  --radius:18px;
+  --radius-sm:12px;
+  --font-display:"Fraunces", Georgia, "Times New Roman", serif;
+  --font-body:"Inter", system-ui, -apple-system, sans-serif;
+  --font-mono:"JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --display-weight:600;    /* heading weight (serif themes ~600, kevin 900) */
+  --display-tracking:-0.02em;
+  --stage-w:1180px;        /* content max width inside a 16:9 stage */
+  /* invert (dark) tokens — used by .slide.invert for cover/quote/code/closing rhythm.
+     Default (paper) theme inverts to ink-dark, matching the editorial brand look. */
+  --bg-i:#171210;
+  --bg-grad-i:radial-gradient(900px 560px at 28% 18%, rgba(190,58,30,.18), transparent 60%);
+  --surface-i:#221C18; --surface-2-i:#2B231D;
+  --ink-i:#F9EFDD; --ink-soft-i:rgba(249,239,221,.64);
+  --border-i:rgba(249,239,221,.14); --accent-ink-i:#FFFFFF;
+}
+/* A slide can flip to its theme's inverted palette. Great for cover, section
+   dividers, quote, code, and closing — gives the deck visual rhythm.
+   Every component re-themes automatically because it only reads tokens. */
+.slide.invert{
+  --bg:var(--bg-i); --bg-grad:var(--bg-grad-i,none);
+  --surface:var(--surface-i); --surface-2:var(--surface-2-i);
+  --ink:var(--ink-i); --ink-soft:var(--ink-soft-i);
+  --border:var(--border-i); --accent-ink:var(--accent-ink-i,#fff);
+}
+
+/* ---- DARK : pure black, sans headlines, gold accent (tech-talk) ---- */
+body.theme-dark{
+  --bg:#0C0C0D;
+  --bg-grad:radial-gradient(1200px 700px at 12% 18%, rgba(242,193,78,.10), transparent 60%);
+  --surface:#161618;
+  --surface-2:#202023;
+  --ink:#F5F1E6;
+  --ink-soft:#A6A29B;
+  --accent:#F2C14E;
+  --accent-2:#E0A93B;
+  --accent-soft:rgba(242,193,78,.16);
+  --accent-ink:#16140C;
+  --border:rgba(255,255,255,.14);
+  --shadow:0 24px 60px -22px rgba(0,0,0,.7);
+  --shadow-soft:0 10px 30px -14px rgba(0,0,0,.6);
+  --font-display:"Inter", system-ui, sans-serif;
+  --display-weight:800;
+  --display-tracking:-0.03em;
+  /* dark theme inverts to a paper contrast slide */
+  --bg-i:#F5F1E6; --bg-grad-i:none; --surface-i:#FFFFFF; --surface-2-i:#ECE7D6;
+  --ink-i:#141310; --ink-soft-i:rgba(20,19,16,.62); --border-i:rgba(20,19,16,.12);
+  --accent-ink-i:#16140C;
+}
+
+/* ---- LIGHT : Apple-clean white, sans headlines, blue accent ---- */
+body.theme-light{
+  --bg:#FFFFFF;
+  --bg-grad:none;
+  --surface:#F6F7F9;
+  --surface-2:#EEF1F5;
+  --ink:#15181C;
+  --ink-soft:#5B6470;
+  --accent:#2D6CDF;
+  --accent-2:#5B8DEF;
+  --accent-soft:rgba(45,108,223,.10);
+  --accent-ink:#FFFFFF;
+  --border:rgba(0,0,0,.08);
+  --shadow:0 18px 50px -24px rgba(15,24,38,.22);
+  --shadow-soft:0 8px 24px -14px rgba(15,24,38,.14);
+  --font-display:"Inter", system-ui, sans-serif;
+  --display-weight:800;
+  --display-tracking:-0.035em;
+  /* light theme inverts to a deep slate slide */
+  --bg-i:#0F1419; --surface-i:#171E26; --surface-2-i:#1F2832;
+  --ink-i:#F2F5F8; --ink-soft-i:rgba(242,245,248,.65); --border-i:rgba(255,255,255,.12);
+  --bg-grad-i:radial-gradient(900px 560px at 80% 15%, rgba(45,108,223,.20), transparent 60%);
+  --accent-ink-i:#FFFFFF;
+}
+
+/* ---- KEVIN : personal brand. Dark stage, signal-orange, Fraunces 900 ---- */
+body.theme-kevin{
+  --bg:#0E0D0C;
+  --bg-grad:radial-gradient(1100px 680px at 85% 12%, rgba(255,90,31,.12), transparent 62%);
+  --surface:#1A1816;
+  --surface-2:#231F1B;
+  --ink:#FAF7F2;
+  --ink-soft:#9A938A;
+  --accent:#FF5A1F;
+  --accent-2:#FF8A4C;
+  --accent-soft:rgba(255,90,31,.16);
+  --accent-ink:#0E0D0C;
+  --border:rgba(255,255,255,.12);
+  --shadow:0 26px 64px -22px rgba(0,0,0,.72);
+  --shadow-soft:0 10px 30px -14px rgba(0,0,0,.6);
+  --font-display:"Fraunces", Georgia, serif;
+  --display-weight:900;
+  --display-tracking:-0.025em;
+  /* kevin theme inverts to a warm cream contrast slide */
+  --bg-i:#F7F2EA; --bg-grad-i:none; --surface-i:#FFFFFF; --surface-2-i:#EFE7DB;
+  --ink-i:#15120F; --ink-soft-i:rgba(21,18,15,.62); --border-i:rgba(21,18,15,.12);
+  --accent-ink-i:#0E0D0C;
+}
+
+/* ---- ANTHROPIC : the canonical Claude design system ----
+   Parchment canvas, Ivory cards, terracotta brand, exclusively WARM neutrals,
+   serif headlines at weight 500 (never bold) with normal tracking, whisper
+   shadows. Mapped from awesome-design-md/claude/DESIGN.md + Anthropic brand specs.
+   Anthropic Serif is custom; Newsreader is the closest free substitute (Georgia
+   is the documented fallback). */
+body.theme-anthropic{
+  --bg:#F5F4ED;                /* Parchment — the page canvas (NOT Ivory) */
+  --bg-grad:none;
+  --surface:#FAF9F5;           /* Ivory — elevated card surface */
+  --surface-2:#E8E6DC;         /* Warm Sand — secondary surface */
+  --ink:#141413;               /* Near Black — warm, olive-tinted */
+  --ink-soft:#5E5D59;          /* Olive Gray — warm secondary text */
+  --accent:#C96442;            /* Terracotta Brand — primary CTA / accent */
+  --accent-2:#D97757;          /* Coral — lighter variant for the chart ramp */
+  --accent-soft:rgba(201,100,66,.13);
+  --accent-ink:#FAF9F5;        /* Ivory text on terracotta */
+  --border:#E8E6DC;            /* Border Warm — cream-tinted hairline */
+  --shadow:0 4px 24px rgba(20,20,19,.06);    /* whisper drop, not a hard shadow */
+  --shadow-soft:0 2px 12px rgba(20,20,19,.05);
+  --radius:16px; --radius-sm:10px;           /* soft corners are core to the identity */
+  --font-display:"Newsreader", "Tiempos", Georgia, serif;
+  --display-weight:500;        /* serif weight 500 ONLY — never bold (700+) */
+  --display-tracking:0;        /* normal tracking on serif headings */
+  /* dark sections: Near Black canvas, warm charcoal surfaces, Warm Silver text */
+  --bg-i:#141413; --surface-i:#30302E; --surface-2-i:#26241F;
+  --ink-i:#FAF9F5; --ink-soft-i:#B0AEA5; --border-i:#3A3935;
+  --bg-grad-i:radial-gradient(900px 560px at 28% 18%, rgba(201,100,66,.16), transparent 60%);
+  --accent-ink-i:#FAF9F5;
+}
+
+/* ---- MIDNIGHT : deep navy, electric cyan, sans (product/tech keynote) ---- */
+body.theme-midnight{
+  --bg:#0B1020;
+  --bg-grad:radial-gradient(1100px 680px at 80% 10%, rgba(91,200,255,.12), transparent 60%);
+  --surface:#141B30; --surface-2:#1C2540;
+  --ink:#EAF1FF; --ink-soft:#8FA0C0;
+  --accent:#5BC8FF; --accent-2:#7AD3FF;
+  --accent-soft:rgba(91,200,255,.15); --accent-ink:#06121F;
+  --border:rgba(234,241,255,.12);
+  --shadow:0 24px 60px -22px rgba(0,0,0,.7); --shadow-soft:0 10px 30px -14px rgba(0,0,0,.6);
+  --font-display:"Inter", system-ui, sans-serif; --display-weight:800; --display-tracking:-0.03em;
+  --bg-i:#EEF3FB; --bg-grad-i:none; --surface-i:#FFFFFF; --surface-2-i:#E3EAF5;
+  --ink-i:#0C1426; --ink-soft-i:rgba(12,20,38,.62); --border-i:rgba(12,20,38,.12); --accent-ink-i:#06121F;
+}
+
+/* ---- MONO : Swiss white/black + one red, sans (minimal, editorial) ---- */
+body.theme-mono{
+  --bg:#FFFFFF; --bg-grad:none;
+  --surface:#F4F4F2; --surface-2:#E9E9E6;
+  --ink:#0A0A0A; --ink-soft:#666663;
+  --accent:#E5482A; --accent-2:#FF6A48;
+  --accent-soft:rgba(229,72,42,.10); --accent-ink:#FFFFFF;
+  --border:rgba(10,10,10,.12);
+  --shadow:0 16px 44px -22px rgba(0,0,0,.30); --shadow-soft:0 6px 20px -12px rgba(0,0,0,.16);
+  --font-display:"Inter", system-ui, sans-serif; --display-weight:800; --display-tracking:-0.035em;
+  --bg-i:#0A0A0A; --bg-grad-i:none; --surface-i:#161616; --surface-2-i:#202020;
+  --ink-i:#FAFAFA; --ink-soft-i:rgba(250,250,250,.6); --border-i:rgba(255,255,255,.14); --accent-ink-i:#FFFFFF;
+}
+
+/* ---- SAGE : oat + forest green, serif (calm, natural, editorial) ---- */
+body.theme-sage{
+  --bg:#F2F1E7; --bg-grad:none;
+  --surface:#FBFAF4; --surface-2:#E7E6D8;
+  --ink:#23241D; --ink-soft:#5E6152;
+  --accent:#4F7A4D; --accent-2:#6E9A5F;
+  --accent-soft:rgba(79,122,77,.14); --accent-ink:#FBFAF4;
+  --border:rgba(35,36,29,.12);
+  --shadow:0 18px 50px -24px rgba(35,36,29,.20); --shadow-soft:0 8px 22px -14px rgba(35,36,29,.14);
+  --font-display:"Fraunces", Georgia, serif; --display-weight:600; --display-tracking:-0.015em;
+  --bg-i:#1A211A; --bg-grad-i:radial-gradient(900px 560px at 28% 18%, rgba(79,122,77,.20), transparent 60%);
+  --surface-i:#243024; --surface-2-i:#2C3A2C;
+  --ink-i:#F2F4EC; --ink-soft-i:rgba(242,244,236,.66); --border-i:rgba(242,244,236,.14); --accent-ink-i:#FBFAF4;
+}
+
+/* ---- PLUM : dark plum + violet, sans (creative, bold, launch) ---- */
+body.theme-plum{
+  --bg:#15101D;
+  --bg-grad:radial-gradient(1100px 680px at 82% 12%, rgba(181,123,255,.14), transparent 62%);
+  --surface:#201829; --surface-2:#2A2035;
+  --ink:#F3ECFB; --ink-soft:#A99BBC;
+  --accent:#B57BFF; --accent-2:#CFA3FF;
+  --accent-soft:rgba(181,123,255,.16); --accent-ink:#190E26;
+  --border:rgba(243,236,251,.12);
+  --shadow:0 26px 64px -22px rgba(0,0,0,.72); --shadow-soft:0 10px 30px -14px rgba(0,0,0,.6);
+  --font-display:"Inter", system-ui, sans-serif; --display-weight:800; --display-tracking:-0.03em;
+  --bg-i:#F6F1FB; --bg-grad-i:none; --surface-i:#FFFFFF; --surface-2-i:#ECE3F3;
+  --ink-i:#1B1226; --ink-soft-i:rgba(27,18,38,.62); --border-i:rgba(27,18,38,.12); --accent-ink-i:#190E26;
+}
+
+/* =========================================================================
+   RESET + STAGE
+   ========================================================================= */
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--font-body);
+  color:var(--ink);
+  background:#000;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+.deck{
+  scroll-snap-type:y mandatory;
+  height:100vh;height:100dvh;
+  overflow-y:scroll;
+  scroll-behavior:smooth;
+}
+/* Each slide fills the viewport and snaps. Inner .stage holds 16:9 content. */
+.slide{
+  position:relative;
+  width:100vw;height:100vh;height:100dvh;
+  scroll-snap-align:start;scroll-snap-stop:always;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--bg);
+  background-image:var(--bg-grad);
+  overflow:hidden;
+}
+.stage{
+  width:min(var(--stage-w), 90vw);
+  max-height:84vh;
+  padding:8px 4px;
+}
+/* slide number chip, bottom-right */
+.slide::after{
+  content:attr(data-n);
+  position:absolute;right:26px;bottom:20px;
+  font:600 12px/1 var(--font-mono);
+  color:var(--ink-soft);opacity:.5;letter-spacing:.04em;
+}
+
+/* =========================================================================
+   TYPOGRAPHY PRIMITIVES
+   ========================================================================= */
+.eyebrow{
+  font:700 13px/1 var(--font-body);
+  letter-spacing:.16em;text-transform:uppercase;
+  color:var(--accent);margin-bottom:18px;
+}
+h1.display,h2.display,.display{
+  font-family:var(--font-display);
+  font-weight:var(--display-weight);
+  letter-spacing:var(--display-tracking);
+  line-height:1.02;color:var(--ink);
+}
+h1.display{font-size:clamp(40px,5.4vw,76px)}
+h2.display{font-size:clamp(30px,3.6vw,50px);line-height:1.06}
+.accent{color:var(--accent)}
+.accent-i{color:var(--accent);font-style:italic}
+.lead{
+  font-size:clamp(16px,1.45vw,21px);line-height:1.55;
+  color:var(--ink-soft);max-width:62ch;
+}
+.kicker{font:600 15px/1.5 var(--font-body);color:var(--ink-soft)}
+.muted{color:var(--ink-soft)}
+
+/* =========================================================================
+   REVEAL ANIMATIONS — fire when a slide gets .is-active (see JS).
+   Respect prefers-reduced-motion.
+   ========================================================================= */
+[data-reveal]{opacity:0;transform:translateY(18px);
+  transition:opacity .6s cubic-bezier(.2,.7,.2,1), transform .6s cubic-bezier(.2,.7,.2,1);}
+.is-active [data-reveal]{opacity:1;transform:none}
+/* stagger children: set --i on each item */
+.is-active [data-reveal]{transition-delay:calc(var(--i,0) * .08s + .05s)}
+/* direction variants — add as a class on the same element, e.g.
+   <h2 data-reveal class="from-left">  /  <div data-reveal class="from-blur"> */
+[data-reveal].from-left{transform:translateX(-30px)}
+[data-reveal].from-right{transform:translateX(30px)}
+[data-reveal].from-scale{transform:scale(.93)}
+[data-reveal].from-blur{transform:none;filter:blur(12px)}
+.is-active [data-reveal].from-blur{filter:blur(0)}
+[data-reveal].fade-only{transform:none}
+/* .draw-line — an accent rule/underline that draws in (use INSTEAD of a static
+   bar; static accent bars under titles are an AI-slide tell). */
+.draw-line{height:3px;border-radius:3px;background:var(--accent);width:var(--w,120px);
+  transform:scaleX(0);transform-origin:left;
+  transition:transform .8s cubic-bezier(.2,.7,.2,1) .35s}
+.is-active .draw-line{transform:scaleX(1)}
+/* .float / .pulse — ambient motion for ONE small decorative element (never text) */
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes pulsey{0%,100%{opacity:.65;transform:scale(1)}50%{opacity:1;transform:scale(1.05)}}
+.float{animation:floaty 4.5s ease-in-out infinite}
+.pulse{animation:pulsey 3s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){
+  [data-reveal]{opacity:1!important;transform:none!important;filter:none!important;transition:none!important}
+  .draw-line{transform:none!important}
+  .float,.pulse,.aura,.code-window .scan,.cursor,
+  .tl-node[data-now] .tl-dot,.step-ico::after,.step-arrow svg path{animation:none!important}
+  .code-window .scan{display:none}
+  .cursor{opacity:1}
+  .circle-mark path{stroke-dashoffset:0!important;transition:none!important}
+  .is-active .circle-word::before{opacity:.6;transform:scale(1)!important}
+  .tl-fill{transition:none!important}
+  html,.deck{scroll-behavior:auto}
+}
+
+/* =========================================================================
+   COMPONENT: AGENDA (numbered list, active item highlights)
+   ========================================================================= */
+.agenda-list{display:flex;flex-direction:column;gap:22px;margin-top:36px}
+.agenda-row{display:flex;align-items:center;gap:24px}
+.agenda-num{
+  flex:0 0 auto;width:60px;height:60px;border-radius:50%;
+  display:grid;place-items:center;border:2px solid var(--border);
+  font:700 14px/1 var(--font-mono);color:var(--ink-soft);
+  transition:all .4s ease;
+}
+.agenda-row[data-on] .agenda-num{
+  background:var(--accent);color:var(--accent-ink);border-color:var(--accent);
+  box-shadow:0 0 0 8px var(--accent-soft);
+}
+.agenda-label{font:700 clamp(18px,1.8vw,26px)/1.2 var(--font-body)}
+
+/* =========================================================================
+   COMPONENT: TWO-COLUMN (text left, visual right)
+   ========================================================================= */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
+.two-col .col-text .lead{margin-top:18px}
+.checklist{list-style:none;margin-top:26px;display:flex;flex-direction:column;gap:12px}
+.checklist li{display:flex;gap:12px;align-items:flex-start;font-size:16px;color:var(--ink)}
+.checklist li::before{content:"✓";color:var(--accent);font-weight:800;flex:0 0 auto}
+/* browser/app mock card */
+.mock{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);
+  border:1px solid var(--border);overflow:hidden}
+.mock-bar{display:flex;gap:7px;padding:14px 16px;border-bottom:1px solid var(--border)}
+.mock-bar i{width:11px;height:11px;border-radius:50%;background:var(--border)}
+.mock-body{padding:26px}
+.mock-pill{display:inline-block;font:700 11px/1 var(--font-body);letter-spacing:.1em;
+  padding:6px 10px;border-radius:20px;background:var(--accent-soft);color:var(--accent);margin-bottom:16px}
+.skel{height:12px;border-radius:6px;background:var(--surface-2);margin:10px 0}
+.skel.accent{background:var(--accent);opacity:.85}
+.mock-btn{margin-top:18px;display:inline-block;background:var(--accent);color:var(--accent-ink);
+  padding:11px 18px;border-radius:10px;font-weight:700;font-size:14px}
+/* progress-bar stat card (e.g. "Session context 82%") */
+.progress-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:24px;box-shadow:var(--shadow-soft)}
+.progress-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+.progress-head b{font:700 15px/1 var(--font-body)}
+.progress-head .pct{font-family:var(--font-display);font-weight:var(--display-weight);
+  font-size:26px;color:var(--accent)}
+.bar{height:10px;border-radius:6px;background:var(--surface-2);overflow:hidden}
+.bar>span{display:block;height:100%;width:0;border-radius:6px;
+  background:linear-gradient(90deg,var(--accent),var(--accent-2));
+  transition:width 1.1s cubic-bezier(.2,.7,.2,1) .2s}
+.is-active .bar>span{width:var(--fill,70%)}
+.bar-scale{display:flex;justify-content:space-between;font:500 11px/1 var(--font-mono);
+  color:var(--ink-soft);margin-top:6px;opacity:.7}
+.mini-list{list-style:none;margin-top:16px;display:flex;flex-direction:column;gap:8px;
+  font-size:13px;color:var(--ink-soft)}
+.mini-list li::before{content:"•";color:var(--accent);margin-right:8px;font-weight:800}
+.mini-list code{font-family:var(--font-mono);color:var(--accent);background:var(--accent-soft);
+  padding:1px 5px;border-radius:5px}
+
+/* =========================================================================
+   COMPONENT: STAT GRID (big count-up numbers)
+   ========================================================================= */
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:46px}
+.stat{padding:0 26px;border-left:1px solid var(--border)}
+.stat:first-child{border-left:0;padding-left:0}
+.stat .num{font-family:var(--font-display);font-weight:var(--display-weight);
+  font-size:clamp(52px,6vw,86px);color:var(--accent);line-height:.9;letter-spacing:-.02em}
+.stat .num .unit{font-size:.42em;margin-left:4px;color:var(--accent);vertical-align:baseline}
+.stat .stat-label{font:700 16px/1.2 var(--font-body);margin-top:14px}
+.stat .stat-sub{font-size:13px;color:var(--ink-soft);margin-top:4px}
+
+/* =========================================================================
+   COMPONENT: FEATURE BENTO (icon card grid)
+   ========================================================================= */
+.bento{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:36px}
+.bento-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:24px;box-shadow:var(--shadow-soft)}
+.bento-ico{width:42px;height:42px;border-radius:11px;background:var(--accent-soft);
+  display:grid;place-items:center;color:var(--accent);margin-bottom:16px}
+.bento-ico svg{width:22px;height:22px;stroke:var(--accent);fill:none;stroke-width:2}
+.bento-card h3{font:700 17px/1.3 var(--font-body);margin-bottom:6px}
+.bento-card p{font-size:13.5px;line-height:1.5;color:var(--ink-soft)}
+
+/* =========================================================================
+   COMPONENT: COMPARISON TABLE (highlight one column)
+   ========================================================================= */
+.cmp{width:100%;border-collapse:separate;border-spacing:0;margin-top:30px;
+  border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.cmp th,.cmp td{padding:16px 22px;text-align:left;font-size:15px;border-bottom:1px solid var(--border)}
+.cmp thead th{font:700 15px/1 var(--font-body);text-align:center}
+.cmp thead th:first-child{text-align:left}
+.cmp tbody tr:last-child td{border-bottom:0}
+.cmp td:not(:first-child),.cmp th:not(:first-child){text-align:center}
+.cmp .hl{background:var(--accent-soft)}
+.cmp .yes{color:var(--accent);font-weight:800}
+.cmp .no{color:var(--ink-soft);opacity:.6}
+.cmp tbody td:first-child{color:var(--ink-soft)}
+
+/* =========================================================================
+   COMPONENT: STEPS / PROCESS (circles + arrows)
+   ========================================================================= */
+.steps{display:flex;align-items:flex-start;justify-content:center;gap:8px;margin-top:54px}
+.step{flex:1;text-align:center;max-width:230px}
+.step-ico{position:relative;width:108px;height:108px;border-radius:50%;background:var(--surface);
+  border:1px solid var(--border);box-shadow:var(--shadow-soft);
+  display:grid;place-items:center;margin:0 auto 22px}
+.step-ico svg{width:42px;height:42px;stroke:var(--accent);fill:none;stroke-width:1.8}
+/* breathing accent ring — the "animated illustration" signature on process steps */
+.step-ico::after{content:"";position:absolute;inset:-7px;border-radius:50%;
+  border:1.5px solid var(--accent-soft);opacity:0;transition:opacity .5s ease .4s}
+.is-active .step-ico::after{opacity:1;animation:ringBreath 4s ease-in-out 1s infinite}
+@keyframes ringBreath{0%,100%{transform:scale(1);opacity:.55}50%{transform:scale(1.09);opacity:1}}
+.step h3{font:700 20px/1.2 var(--font-body);margin-bottom:8px}
+.step p{font-size:13.5px;line-height:1.5;color:var(--ink-soft)}
+.step-arrow{flex:0 0 auto;align-self:center;margin-top:32px;color:var(--accent)}
+.step-arrow svg{width:46px;height:18px;stroke:var(--accent);fill:none;stroke-width:2}
+/* flowing dashed connector between steps */
+.step-arrow svg path{stroke-dasharray:6 5;animation:flow 1.1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-22}}
+
+/* =========================================================================
+   COMPONENT: TIMELINE / ROADMAP (sequential reveal)
+   ========================================================================= */
+.timeline{position:relative;display:grid;grid-template-columns:repeat(4,1fr);
+  margin-top:64px;gap:0}
+.timeline::before{content:"";position:absolute;top:30px;left:8%;right:8%;height:2px;
+  background:var(--border)}
+/* accent connector that fills left→now on activate. Set --tl-w to the % up to "now". */
+.tl-fill{position:absolute;top:30px;left:8%;height:2px;background:var(--accent);z-index:1;
+  width:0;transition:width 1.2s cubic-bezier(.2,.7,.2,1) .5s}
+.is-active .tl-fill{width:var(--tl-w,42%)}
+.tl-node{position:relative;text-align:center;padding:0 12px}
+.tl-dot{width:60px;height:60px;border-radius:50%;margin:0 auto 18px;display:grid;place-items:center;
+  background:var(--surface);border:2px solid var(--border);color:var(--ink-soft);
+  font:700 14px/1 var(--font-mono);position:relative;z-index:2;transition:all .4s ease}
+.tl-dot svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.9}
+.tl-node[data-now] .tl-dot{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);
+  box-shadow:0 0 0 8px var(--accent-soft);animation:tlPulse 2.6s ease-in-out 1s infinite}
+@keyframes tlPulse{0%,100%{box-shadow:0 0 0 8px var(--accent-soft)}50%{box-shadow:0 0 0 15px transparent}}
+.tl-node[data-done] .tl-dot{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.tl-tag{font:700 11px/1 var(--font-body);letter-spacing:.12em;text-transform:uppercase;
+  color:var(--accent);margin-bottom:8px;min-height:13px}
+.tl-node h3{font:700 18px/1.2 var(--font-body);margin-bottom:8px}
+.tl-node p{font-size:12.5px;line-height:1.45;color:var(--ink-soft)}
+
+/* =========================================================================
+   COMPONENT: CHART (Chart.js, inherits accent)
+   ========================================================================= */
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:26px 22px;box-shadow:var(--shadow-soft);margin-top:26px}
+.chart-wrap{position:relative;height:46vh;min-height:320px}
+
+/* =========================================================================
+   COMPONENT: CODE BLOCK (terminal window)
+   ========================================================================= */
+.code-window{position:relative;background:#0E0E10;border-radius:var(--radius);overflow:hidden;
+  box-shadow:var(--shadow);border:1px solid rgba(255,255,255,.08)}
+.code-bar{display:flex;gap:7px;padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.08)}
+.code-bar i{width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.18)}
+.code-body{padding:24px 26px;font:400 14.5px/1.7 var(--font-mono);color:#E6E6E6;white-space:pre;overflow:auto}
+.code-body .c-com{color:#7C8B9A}             /* comment */
+.code-body .c-prompt{color:#E6E6E6;font-weight:600}
+.code-body .c-ok{color:#5FBF77}              /* success line */
+.code-body .c-acc{color:var(--accent)}       /* accent token */
+/* blinking terminal cursor — append <span class="cursor"></span> after a prompt line */
+.cursor{display:inline-block;width:9px;height:1.05em;vertical-align:-2px;margin-left:2px;
+  background:var(--accent);animation:blink 1.1s steps(1) infinite}
+@keyframes blink{0%,49.9%{opacity:1}50%,100%{opacity:0}}
+/* optional accent scan sweep — add <div class="scan"></div> inside .code-window */
+.code-window .scan{position:absolute;left:0;right:0;height:38px;top:-12%;pointer-events:none;
+  background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--accent) 16%,transparent),transparent);
+  animation:scan 5s ease-in-out infinite}
+@keyframes scan{0%{top:-12%;opacity:0}12%{opacity:.9}88%{opacity:.9}100%{top:104%;opacity:0}}
+/* CLI COMMAND FRAME — one prominent command shown big and legible (Claude Code / CLI) */
+.cmd-frame{background:#0E0E10;border:1px solid rgba(255,255,255,.10);border-radius:var(--radius);
+  box-shadow:var(--shadow);padding:26px 30px;font-family:var(--font-mono);
+  display:flex;align-items:center;gap:14px}
+.cmd-frame .sign{color:var(--accent);font-size:clamp(20px,2.4vw,32px);font-weight:600;flex:0 0 auto}
+.cmd-frame code{color:#E6E6E6;font-size:clamp(17px,2vw,28px);font-weight:600;white-space:pre-wrap}
+.cmd-frame .cursor{width:11px;height:1.05em}
+
+/* =========================================================================
+   COMPONENT: QUOTE (big italic + optional portrait)
+   ========================================================================= */
+.quote-slide{display:grid;grid-template-columns:1.4fr .8fr;gap:48px;align-items:center}
+.quote-mark{font-family:var(--font-display);font-size:90px;line-height:.6;color:var(--accent);
+  display:block;margin-bottom:8px}
+.quote-text{font-family:var(--font-display);font-style:italic;font-weight:var(--display-weight);
+  font-size:clamp(26px,3vw,42px);line-height:1.22;color:var(--ink)}
+.quote-text em{color:var(--accent);font-style:italic}
+.quote-by{margin-top:24px;font-size:14px;color:var(--ink-soft)}
+.quote-by b{color:var(--ink);font-weight:700}
+.quote-portrait{width:100%;aspect-ratio:1;border-radius:var(--radius);object-fit:cover;
+  box-shadow:var(--shadow);border:1px solid var(--border);background:var(--surface)}
+.quote-portrait.placeholder{display:grid;place-items:center;color:var(--accent);opacity:.5}
+
+/* =========================================================================
+   COMPONENT: SECTION DIVIDER (chapter break)
+   ========================================================================= */
+.divider{text-align:center}
+.divider .big-n{font-family:var(--font-display);font-weight:var(--display-weight);
+  font-size:clamp(80px,12vw,180px);color:var(--accent);line-height:.85;opacity:.9}
+.divider h2{margin-top:8px;font-size:clamp(30px,4vw,56px)}
+
+/* =========================================================================
+   COMPONENT: FULL-BLEED IMAGE (edge-to-edge hero + overlay)
+   ========================================================================= */
+.slide.fullbleed{padding:0}
+.fullbleed .bg-img{position:absolute;inset:0;background-size:cover;background-position:center;
+  background-color:var(--surface-2)}
+.fullbleed .scrim{position:absolute;inset:0;
+  background:linear-gradient(90deg, rgba(0,0,0,.72), rgba(0,0,0,.15) 70%)}
+.fullbleed .fb-text{position:relative;z-index:2;width:min(var(--stage-w),90vw);color:#fff}
+.fullbleed .fb-text h2{color:#fff}
+.fullbleed .fb-text .eyebrow{color:var(--accent-2)}
+.fullbleed .fb-text .lead{color:rgba(255,255,255,.8)}
+
+/* =========================================================================
+   COMPONENT: PEOPLE / TEAM GRID
+   ========================================================================= */
+.people{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;margin-top:40px}
+.person{text-align:center}
+.person .face{width:118px;height:118px;border-radius:50%;margin:0 auto 16px;object-fit:cover;
+  background:var(--surface-2);box-shadow:var(--shadow-soft);border:2px solid var(--border)}
+.person .face.placeholder{display:grid;place-items:center;color:var(--accent);
+  font-family:var(--font-display);font-weight:var(--display-weight);font-size:34px}
+.person h3{font:700 16px/1.2 var(--font-body)}
+.person .role{font-size:13px;color:var(--accent);margin-top:4px}
+.person p{font-size:12px;color:var(--ink-soft);margin-top:6px;line-height:1.4}
+
+/* =========================================================================
+   COMPONENT: PRICING / TIERS
+   ========================================================================= */
+.pricing{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:36px;align-items:stretch}
+.tier{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:28px 24px;box-shadow:var(--shadow-soft);display:flex;flex-direction:column}
+.tier.featured{border-color:var(--accent);box-shadow:var(--shadow);position:relative}
+.tier.featured::before{content:"Recommended";position:absolute;top:-12px;left:24px;
+  background:var(--accent);color:var(--accent-ink);font:700 11px/1 var(--font-body);
+  letter-spacing:.08em;padding:6px 12px;border-radius:20px}
+.tier .tname{font:700 15px/1 var(--font-body);letter-spacing:.04em;text-transform:uppercase;color:var(--ink-soft)}
+.tier .price{font-family:var(--font-display);font-weight:var(--display-weight);
+  font-size:clamp(38px,4vw,56px);color:var(--ink);margin:14px 0 4px;line-height:1}
+.tier .price small{font-size:16px;color:var(--ink-soft);font-family:var(--font-body);font-weight:500}
+.tier ul{list-style:none;margin:20px 0;display:flex;flex-direction:column;gap:11px;flex:1}
+.tier li{font-size:14px;display:flex;gap:10px;color:var(--ink)}
+.tier li::before{content:"✓";color:var(--accent);font-weight:800}
+.tier .tcta{margin-top:auto;text-align:center;padding:12px;border-radius:10px;font-weight:700;font-size:14px;
+  border:1px solid var(--accent);color:var(--accent)}
+.tier.featured .tcta{background:var(--accent);color:var(--accent-ink)}
+
+/* =========================================================================
+   COMPONENT: COVER + CLOSING  (Peter Yang's signature lasso treatment)
+   ========================================================================= */
+.cover{max-width:1000px;position:relative;z-index:1}
+.cover h1{margin-bottom:22px}
+.cover .lead{font-size:clamp(17px,1.7vw,24px)}
+/* drifting accent aura behind the headline (clipped by .slide overflow:hidden) */
+.aura{position:absolute;z-index:0;pointer-events:none;width:60vw;height:60vw;
+  left:-8vw;top:50%;transform:translateY(-50%);filter:blur(26px);
+  background:radial-gradient(circle,
+    color-mix(in srgb,var(--accent) 40%,transparent),
+    color-mix(in srgb,var(--accent) 9%,transparent) 45%, transparent 70%);
+  animation:auraDrift 17s ease-in-out infinite}
+@keyframes auraDrift{0%,100%{transform:translateY(-50%) translateX(-2%) scale(1)}
+  50%{transform:translateY(-54%) translateX(4%) scale(1.1)}}
+/* the highlighted italic phrase: headline-colored text, accent lasso + breathing glow */
+.circle-word{position:relative;display:inline-block;font-style:italic;white-space:nowrap;
+  padding:0 .1em;isolation:isolate;color:inherit}
+.circle-word::before{content:"";position:absolute;inset:-32% -12%;z-index:-2;pointer-events:none;
+  background:radial-gradient(ellipse at center,color-mix(in srgb,var(--accent) 32%,transparent),transparent 65%);
+  filter:blur(22px);opacity:0;transform:scale(.94);
+  transition:opacity 1.1s cubic-bezier(.16,1,.3,1) 1.3s,transform 1.1s cubic-bezier(.16,1,.3,1) 1.3s}
+.is-active .circle-word::before{opacity:.7;transform:scale(1);animation:wordGlow 5.4s ease-in-out 2.6s infinite}
+@keyframes wordGlow{0%,100%{opacity:.45;transform:scale(.96)}50%{opacity:.85;transform:scale(1.05)}}
+/* the lasso marker stroke — draws on like a pen when the slide activates */
+.circle-mark{position:absolute;left:-7%;top:-20%;width:114%;height:140%;overflow:visible;
+  pointer-events:none;z-index:-1}
+.circle-mark path{fill:none;stroke:var(--accent);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;
+  stroke-dasharray:1100;stroke-dashoffset:1100;
+  transition:stroke-dashoffset 1.5s cubic-bezier(.6,.04,.4,1) 1.1s}
+.is-active .circle-mark path{stroke-dashoffset:0}
+/* hand-drawn ellipse annotation around accent words (draws on activate) */
+.anno{position:relative;display:inline-block}
+.anno svg{position:absolute;left:-6%;top:-14%;width:112%;height:128%;overflow:visible;
+  pointer-events:none}
+.anno svg path{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round;
+  stroke-dasharray:760;stroke-dashoffset:760;
+  transition:stroke-dashoffset 1s ease .35s}
+.is-active .anno svg path{stroke-dashoffset:0}
+/* animated underline annotation */
+.uline{position:relative;display:inline-block;color:var(--accent)}
+.uline::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:4px;border-radius:3px;
+  background:var(--accent);transform:scaleX(0);transform-origin:left;
+  transition:transform .8s cubic-bezier(.2,.7,.2,1) .4s}
+.is-active .uline::after{transform:scaleX(1)}
+
+/* =========================================================================
+   DECK NAV  (progress bar + slide dots)
+   ========================================================================= */
+.deck-progress{position:fixed;top:0;left:0;height:3px;background:var(--accent);width:0;
+  z-index:50;transition:width .25s ease}
+.deck-dots{position:fixed;right:18px;top:50%;transform:translateY(-50%);z-index:50;
+  display:flex;flex-direction:column;gap:9px}
+.deck-dots button{width:9px;height:9px;border-radius:50%;border:0;cursor:pointer;padding:0;
+  background:var(--ink-soft);opacity:.35;transition:all .25s}
+.deck-dots button.on{opacity:1;background:var(--accent);transform:scale(1.35)}
+.deck-hint{position:fixed;left:18px;bottom:16px;z-index:50;font:500 11px/1 var(--font-mono);
+  color:var(--ink-soft);opacity:.5}
+/* grid overview mode (press G) */
+body.grid-mode .deck{scroll-snap-type:none;height:auto;display:grid;
+  grid-template-columns:repeat(3,1fr);gap:14px;padding:24px;background:#0a0a0a}
+body.grid-mode .slide{width:auto;height:auto;aspect-ratio:16/9;border-radius:10px;
+  cursor:pointer;outline:1px solid rgba(255,255,255,.08)}
+body.grid-mode .stage{transform:scale(.34);transform-origin:center;
+  width:min(var(--stage-w),90vw)}
+body.grid-mode .deck-dots,body.grid-mode .deck-progress{display:none}
+
+/* PRESENTER MODE (press P) — speaker-notes console: notes + timer + next-slide.
+   Always dark regardless of deck theme, like a real presenter view. Single-window
+   console that toggles over the deck (not a dual-monitor setup). */
+.presenter{position:fixed;inset:0;z-index:100;display:none;
+  grid-template-columns:1.5fr 1fr;grid-template-rows:auto minmax(0,1fr) auto;
+  gap:20px 30px;padding:34px 40px;background:#0B0B0C;color:#F4ECDD;font-family:var(--font-body)}
+body.presenting{overflow:hidden}
+body.presenting .presenter{display:grid}
+.pr-bar{grid-column:1/3;display:flex;justify-content:space-between;align-items:baseline;
+  border-bottom:1px solid rgba(244,236,221,.16);padding-bottom:14px}
+.pr-bar .lbl{font:700 12px/1 var(--font-body);letter-spacing:.18em;text-transform:uppercase;color:rgba(244,236,221,.55)}
+.pr-bar .clock{font:600 28px/1 var(--font-mono)}
+.pr-bar .count{font:600 14px/1 var(--font-mono);color:rgba(244,236,221,.6)}
+.pr-main{min-height:0;display:flex;flex-direction:column}
+.pr-kicker{font:700 12px/1 var(--font-body);letter-spacing:.16em;text-transform:uppercase;
+  color:#E0A93B;margin-bottom:12px}
+.pr-title{font-family:var(--font-display);font-size:clamp(26px,3.2vw,44px);line-height:1.1;margin-bottom:20px}
+.pr-notes{font-size:17px;line-height:1.6;color:rgba(244,236,221,.82);overflow:auto;white-space:pre-wrap}
+.pr-next{min-height:0;border:1px solid rgba(244,236,221,.16);border-radius:14px;padding:22px;
+  display:flex;flex-direction:column}
+.pr-next .pr-kicker{color:rgba(244,236,221,.5)}
+.pr-next .nt{font-family:var(--font-display);font-size:clamp(18px,2vw,28px);line-height:1.15;
+  color:rgba(244,236,221,.85)}
+.pr-foot{grid-column:1/3;font:500 12px/1 var(--font-mono);color:rgba(244,236,221,.45);text-align:center}
+
+/* Short-screen / screen-share breakpoints — keep content from clipping on
+   laptops, projectors, and Zoom share where vertical space is tight. */
+@media (max-height:700px){
+  .stage{max-height:90vh;padding:6px 4px}
+  h1.display{font-size:clamp(32px,4.4vw,58px)}
+  h2.display{font-size:clamp(26px,3.2vw,42px)}
+  .stat .num{font-size:clamp(42px,5vw,68px)}
+  .step-ico{width:88px;height:88px}.step-ico svg{width:34px;height:34px}
+  .agenda-list{gap:14px;margin-top:24px}
+  .agenda-num{width:50px;height:50px}
+}
+@media (max-height:600px){
+  .lead{font-size:14px;line-height:1.45}
+  .deck-hint{display:none}
+  .stat-grid,.bento,.timeline,.steps{margin-top:22px}
+  .quote-mark{font-size:60px}
+}
+@media (max-height:500px){
+  .eyebrow{display:none}
+  .bento{gap:10px}.bento-card{padding:16px}.bento-card p{display:none}
+  .step p,.tl-node p{display:none}
+}
+@media (max-width:760px){
+  .two-col,.quote-slide{grid-template-columns:1fr;gap:28px}
+  .stat-grid,.bento,.people,.pricing{grid-template-columns:1fr 1fr}
+  .timeline{grid-template-columns:1fr 1fr;gap:32px}
+  .timeline::before,.tl-fill{display:none}
+  .steps{flex-direction:column;align-items:center}.step-arrow{transform:rotate(90deg)}
+}
+</style>
+</head>
+
+<body class="theme-default">
+<div class="deck-progress"></div>
+<nav class="deck-dots" aria-label="slides"></nav>
+<div class="deck-hint">← → move · G grid · P presenter · F fullscreen</div>
+
+<main class="deck">
+
+  <!-- 1 · COVER (invert = dark slide for rhythm, like Peter's editorial cover).
+       Signature: drifting .aura + .circle-word lasso that draws on. The lasso
+       path is the brand mark — keep it identical on the cover and closing. -->
+  <section class="slide invert" data-n="01" data-notes="Open with the pain: slideware is slow and off-brand. The promise — a rough outline becomes a polished deck in minutes. Keep this to ~15 seconds, then move.">
+    <div class="aura"></div>
+    <div class="stage cover">
+      <p class="eyebrow" data-reveal>A /slides deck</p>
+      <h1 class="display from-blur" data-reveal style="--i:1">
+        Beautiful decks, <span class="circle-word">in minutes<svg class="circle-mark" viewBox="0 0 400 130" preserveAspectRatio="none" aria-hidden="true"><path d="M 364 32 C 286 4, 78 6, 22 34 C -22 60, -4 104, 92 118 C 240 134, 380 118, 392 80 C 402 48, 386 38, 364 32"/></svg></span>
+      </h1>
+      <p class="lead" data-reveal style="--i:2">From a rough outline to an animated, on-brand HTML deck. One file, zero PowerPoint.</p>
+    </div>
+  </section>
+
+  <!-- 2 · AGENDA -->
+  <section class="slide" data-n="02">
+    <div class="stage">
+      <h2 class="display" data-reveal>What we'll cover.</h2>
+      <div class="agenda-list">
+        <div class="agenda-row" data-on data-reveal style="--i:1"><span class="agenda-num">01</span><span class="agenda-label">Why HTML beats slideware</span></div>
+        <div class="agenda-row" data-reveal style="--i:2"><span class="agenda-num">02</span><span class="agenda-label">16 ready-to-go formats</span></div>
+        <div class="agenda-row" data-reveal style="--i:3"><span class="agenda-num">03</span><span class="agenda-label">Brand-driven templates</span></div>
+        <div class="agenda-row" data-reveal style="--i:4"><span class="agenda-num">04</span><span class="agenda-label">How the workflow runs</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 · TWO-COLUMN (text + progress card) -->
+  <section class="slide" data-n="03">
+    <div class="stage">
+      <div class="two-col">
+        <div class="col-text">
+          <p class="eyebrow" data-reveal>The one constraint</p>
+          <h2 class="display" data-reveal style="--i:1">Context fills up <span class="accent-i">fast.</span></h2>
+          <p class="lead" data-reveal style="--i:2">Pair one clear sentence with a real visual. Use this when a screenshot, mock, or chart carries the weight.</p>
+          <ul class="checklist">
+            <li data-reveal style="--i:3">Works with screenshots, mocks, or SVGs</li>
+            <li data-reveal style="--i:4">Auto-balances on every viewport</li>
+          </ul>
+        </div>
+        <div class="col-visual" data-reveal style="--i:3">
+          <div class="progress-card">
+            <div class="progress-head"><b>Session context</b><span class="pct">82%</span></div>
+            <div class="bar" style="--fill:82%"><span></span></div>
+            <div class="bar-scale"><span>0</span><span>200k tokens</span></div>
+            <ul class="mini-list">
+              <li>One debug loop can burn 30k+ tokens</li>
+              <li>Forgotten rules &amp; subtle errors creep in</li>
+              <li><code>/clear</code> between unrelated tasks resets it</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 · STAT GRID (count-up) -->
+  <section class="slide" data-n="04">
+    <div class="stage">
+      <h2 class="display" data-reveal>The numbers.</h2>
+      <p class="lead" data-reveal style="--i:1">Each stat counts up when the slide appears. Use <code>data-count</code> for the target; add <code>data-from</code> to start from a baseline (e.g. 61&nbsp;→&nbsp;92).</p>
+      <div class="stat-grid">
+        <div class="stat" data-reveal style="--i:2"><div class="num"><span data-count="900">0</span><span class="unit">M</span></div><div class="stat-label">Monthly users</div><div class="stat-sub">Counts 0 → 900</div></div>
+        <div class="stat" data-reveal style="--i:3"><div class="num"><span data-count="3">0</span><span class="unit">×</span></div><div class="stat-label">Faster</div><div class="stat-sub">Counts 0 → 3</div></div>
+        <div class="stat" data-reveal style="--i:4"><div class="num"><span data-count="92" data-from="61">61</span><span class="unit">%</span></div><div class="stat-label">Satisfaction</div><div class="stat-sub">Counts 61 → 92 (data-from)</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 · FEATURE BENTO -->
+  <section class="slide" data-n="05">
+    <div class="stage">
+      <h2 class="display" data-reveal>Why build slides in HTML?</h2>
+      <div class="bento">
+        <div class="bento-card" data-reveal style="--i:1"><div class="bento-ico"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div><h3>0 to draft in seconds</h3><p>Give /slides an outline to start.</p></div>
+        <div class="bento-card" data-reveal style="--i:2"><div class="bento-ico"><svg viewBox="0 0 24 24"><path d="M3 17l5-5 4 4 8-8"/></svg></div><h3>Live charts</h3><p>Chart.js renders interactive data.</p></div>
+        <div class="bento-card" data-reveal style="--i:3"><div class="bento-ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15l5-5 4 4"/></svg></div><h3>Image support</h3><p>Drop an image, it lands in the slide.</p></div>
+        <div class="bento-card" data-reveal style="--i:4"><div class="bento-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg></div><h3>Subtle motion</h3><p>Animations on every reveal.</p></div>
+        <div class="bento-card" data-reveal style="--i:5"><div class="bento-ico"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg></div><h3>Visual QA loop</h3><p>The agent screenshots its own work.</p></div>
+        <div class="bento-card" data-reveal style="--i:6"><div class="bento-ico"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></div><h3>One file</h3><p>The whole deck is a single HTML file.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 · COMPARISON -->
+  <section class="slide" data-n="06">
+    <div class="stage">
+      <h2 class="display" data-reveal>How it compares.</h2>
+      <p class="lead" data-reveal style="--i:1">Contrast two options or show tradeoffs side by side.</p>
+      <table class="cmp" data-reveal style="--i:2">
+        <thead><tr><th></th><th>/slides</th><th>PowerPoint &amp; co.</th></tr></thead>
+        <tbody>
+          <tr><td>Built in one prompt</td><td class="hl yes">✓</td><td class="no">✕</td></tr>
+          <tr><td>Single shareable HTML file</td><td class="hl yes">✓</td><td class="no">✕</td></tr>
+          <tr><td>Live, interactive charts</td><td class="hl yes">✓</td><td class="no">✕</td></tr>
+          <tr><td>Brand-locked typography</td><td class="hl yes">✓</td><td class="no">✕</td></tr>
+          <tr><td>Visual QA on every slide</td><td class="hl yes">✓</td><td class="no">✕</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 7 · STEPS / PROCESS -->
+  <section class="slide" data-n="07">
+    <div class="stage">
+      <h2 class="display" data-reveal>Steps.</h2>
+      <p class="lead" data-reveal style="--i:1">A three-to-four stage workflow connected by arrows.</p>
+      <div class="steps">
+        <div class="step" data-reveal style="--i:2"><div class="step-ico"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M9 9h6M9 13h6"/></svg></div><h3>Outline</h3><p>Give it the topic, get the slide plan.</p></div>
+        <div class="step-arrow" data-reveal style="--i:3"><svg viewBox="0 0 46 18"><path d="M2 9h38m-7-6 7 6-7 6"/></svg></div>
+        <div class="step" data-reveal style="--i:4"><div class="step-ico"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="14" height="11" rx="2"/><rect x="8" y="9" width="14" height="11" rx="2"/></svg></div><h3>Generate</h3><p>Every format renders under any template.</p></div>
+        <div class="step-arrow" data-reveal style="--i:5"><svg viewBox="0 0 46 18"><path d="M2 9h38m-7-6 7 6-7 6"/></svg></div>
+        <div class="step" data-reveal style="--i:6"><div class="step-ico"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4M8 11l2 2 4-4"/></svg></div><h3>Polish</h3><p>Visual QA catches any layout issues.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 · TIMELINE / ROADMAP (sequential reveal) -->
+  <section class="slide" data-n="08">
+    <div class="stage">
+      <h2 class="display" data-reveal>Roadmap.</h2>
+      <p class="lead" data-reveal style="--i:1">Walk milestones across quarters — past, present, and next.</p>
+      <div class="timeline">
+        <div class="tl-fill" style="--tl-w:54%"></div>
+        <div class="tl-node" data-done data-reveal style="--i:2"><div class="tl-dot">Q1</div><p class="tl-tag">&nbsp;</p><h3>First milestone</h3><p>What landed last quarter.</p></div>
+        <div class="tl-node" data-done data-reveal style="--i:3"><div class="tl-dot">Q2</div><p class="tl-tag">&nbsp;</p><h3>Second milestone</h3><p>What landed.</p></div>
+        <div class="tl-node" data-now data-reveal style="--i:4"><div class="tl-dot">Q3</div><p class="tl-tag">Now</p><h3>Current focus</h3><p>The in-flight quarter.</p></div>
+        <div class="tl-node" data-reveal style="--i:5"><div class="tl-dot">Q4</div><p class="tl-tag">Next</p><h3>Coming up</h3><p>The next bet.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9 · CHART -->
+  <section class="slide" data-n="09">
+    <div class="stage">
+      <h2 class="display" data-reveal>Chart.</h2>
+      <p class="lead" data-reveal style="--i:1">Use this when the deck needs quantitative substance. Charts inherit the deck's accent.</p>
+      <div class="chart-card" data-reveal style="--i:2">
+        <div class="chart-wrap"><canvas id="demoChart"
+          data-chart='{"type":"bar","labels":["Q1","Q2","Q3","Q4","Q5"],
+            "datasets":[{"label":"Product","data":[12,18,24,32,41]},
+            {"label":"Marketing","data":[8,11,14,17,20]},
+            {"label":"Engineering","data":[4,6,7,9,11]}],
+            "stacked":true}'></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 · CODE BLOCK / CLI (invert). Left: a prominent CLI command frame.
+       Right: a terminal window with a blinking cursor + scan sweep. -->
+  <section class="slide invert" data-n="10">
+    <div class="stage">
+      <div class="two-col">
+        <div class="col-text">
+          <h2 class="display" data-reveal>Code &amp; CLI.</h2>
+          <p class="lead" data-reveal style="--i:1">For tutorials and technical walkthroughs where the command or snippet is the visual.</p>
+          <div class="cmd-frame" data-reveal style="--i:2;margin-top:26px">
+            <span class="sign">&gt;</span><code>/slides</code><span class="cursor"></span>
+          </div>
+        </div>
+        <div class="col-visual" data-reveal style="--i:3">
+          <div class="code-window">
+            <div class="scan"></div>
+            <div class="code-bar"><i></i><i></i><i></i></div>
+<div class="code-body"><span class="c-com">// in Claude Code:</span>
+<span class="c-prompt">&gt; /slides Q4 strategy review</span>
+
+<span class="c-com">// template?</span>
+<span class="c-prompt">&gt; default</span>
+
+<span class="c-ok">✓ 12 slides generated</span>
+<span class="c-ok">✓ Visual QA passed</span>
+<span class="c-acc">→ output/slides/q4-review.html</span> <span class="cursor"></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11 · QUOTE (invert, optional portrait) -->
+  <section class="slide invert" data-n="11">
+    <div class="stage">
+      <div class="quote-slide">
+        <div>
+          <span class="quote-mark" data-reveal>&ldquo;</span>
+          <p class="quote-text" data-reveal style="--i:1">Use this to anchor your message with a powerful <em>testimonial</em> or pull-quote.</p>
+          <p class="quote-by" data-reveal style="--i:2"><b>Jane Rivera</b> · VP Product, Placeholder Co.</p>
+        </div>
+        <!-- Real face: <img class="quote-portrait from-scale" data-reveal style="--i:1" src="jane.jpg" alt="Jane Rivera">
+             Drop the image next to the deck HTML. Omit the portrait entirely for a text-only pull-quote. -->
+        <div class="quote-portrait placeholder from-scale" data-reveal style="--i:1">
+          <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 12 · SECTION DIVIDER (invert) -->
+  <section class="slide invert" data-n="12">
+    <div class="stage divider">
+      <div class="big-n" data-reveal>02</div>
+      <h2 class="display" data-reveal style="--i:1">Brand-driven templates</h2>
+      <p class="lead" data-reveal style="--i:2;margin:14px auto 0">Five built-in looks, plus any design.md you load.</p>
+    </div>
+  </section>
+
+  <!-- 13 · FULL-BLEED IMAGE -->
+  <section class="slide fullbleed" data-n="13">
+    <div class="bg-img" style="background-image:url('https://images.unsplash.com/photo-1497366754035-f200968a6e72?w=1600&q=80')"></div>
+    <div class="scrim"></div>
+    <div class="fb-text">
+      <p class="eyebrow" data-reveal>Impact moment</p>
+      <h2 class="display" data-reveal style="--i:1">Let one image carry the room.</h2>
+      <p class="lead" data-reveal style="--i:2">Edge-to-edge photo or screenshot with an overlaid headline. Swap the background-image URL or a local file.</p>
+    </div>
+  </section>
+
+  <!-- 14 · PEOPLE / TEAM -->
+  <section class="slide" data-n="14">
+    <div class="stage">
+      <h2 class="display" data-reveal>The team.</h2>
+      <p class="lead" data-reveal style="--i:1">Headshots, names, and roles. Swap the placeholder for face images.</p>
+      <div class="people">
+        <div class="person" data-reveal style="--i:2"><div class="face placeholder">AB</div><h3>Alex Brooks</h3><div class="role">Founder &amp; CEO</div><p>One line of context.</p></div>
+        <div class="person" data-reveal style="--i:3"><div class="face placeholder">JC</div><h3>Jordan Cruz</h3><div class="role">Head of Product</div><p>One line of context.</p></div>
+        <div class="person" data-reveal style="--i:4"><div class="face placeholder">SM</div><h3>Sam Mehta</h3><div class="role">Eng Lead</div><p>One line of context.</p></div>
+        <div class="person" data-reveal style="--i:5"><div class="face placeholder">RL</div><h3>Robin Lee</h3><div class="role">Design</div><p>One line of context.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 15 · PRICING / TIERS -->
+  <section class="slide" data-n="15">
+    <div class="stage">
+      <h2 class="display" data-reveal>Pricing.</h2>
+      <div class="pricing">
+        <div class="tier" data-reveal style="--i:1"><div class="tname">Starter</div><div class="price">$0<small>/mo</small></div><ul><li>Core features</li><li>1 project</li><li>Community support</li></ul><div class="tcta">Get started</div></div>
+        <div class="tier featured" data-reveal style="--i:2"><div class="tname">Pro</div><div class="price">$29<small>/mo</small></div><ul><li>Everything in Starter</li><li>Unlimited projects</li><li>Priority support</li><li>Advanced analytics</li></ul><div class="tcta">Start free trial</div></div>
+        <div class="tier" data-reveal style="--i:3"><div class="tname">Team</div><div class="price">$99<small>/mo</small></div><ul><li>Everything in Pro</li><li>SSO &amp; roles</li><li>Dedicated CSM</li></ul><div class="tcta">Contact sales</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 16 · CLOSING (invert) — same lasso + aura as the cover, for matching bookends -->
+  <section class="slide invert" data-n="16">
+    <div class="aura"></div>
+    <div class="stage cover">
+      <h1 class="display from-blur" data-reveal>Thanks for <span class="circle-word">watching<svg class="circle-mark" viewBox="0 0 400 130" preserveAspectRatio="none" aria-hidden="true"><path d="M 364 32 C 286 4, 78 6, 22 34 C -22 60, -4 104, 92 118 C 240 134, 380 118, 392 80 C 402 48, 386 38, 364 32"/></svg></span></h1>
+      <p class="lead" data-reveal style="--i:1">A bold closing line or a clear call to action. Add a link, an email, or a QR.</p>
+    </div>
+  </section>
+
+</main>
+
+<script>
+/* =========================================================================
+   DECK ENGINE — nav, reveals, count-up, progress fills, charts, grid mode.
+   Vanilla JS, no framework. Safe to ship inside the single HTML file.
+   ========================================================================= */
+(function(){
+  const deck   = document.querySelector('.deck');
+  const slides = [...document.querySelectorAll('.slide')];
+  const dots   = document.querySelector('.deck-dots');
+  const bar    = document.querySelector('.deck-progress');
+  const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let current  = 0;
+
+  /* dots */
+  slides.forEach((s,i)=>{
+    const b=document.createElement('button');
+    b.setAttribute('aria-label','Slide '+(i+1));
+    b.onclick=()=>go(i);
+    dots.appendChild(b);
+  });
+  const dotEls=[...dots.children];
+
+  function setActive(i){
+    current=i;
+    slides.forEach((s,k)=>s.classList.toggle('is-active',k===i));
+    dotEls.forEach((d,k)=>d.classList.toggle('on',k===i));
+    bar.style.width=((i+1)/slides.length*100)+'%';
+    if(document.body.classList.contains('presenting'))renderPresenter();
+  }
+  function go(i){
+    i=Math.max(0,Math.min(slides.length-1,i));
+    slides[i].scrollIntoView({behavior:reduce?'auto':'smooth'});
+  }
+
+  /* observe which slide is centered → drives .is-active + animations */
+  const io=new IntersectionObserver((entries)=>{
+    entries.forEach(e=>{
+      if(e.isIntersecting && e.intersectionRatio>=0.55){
+        const i=slides.indexOf(e.target);
+        if(i!==current||!e.target.classList.contains('is-active')){
+          setActive(i);
+          runSlide(e.target);
+        }
+      }
+    });
+  },{threshold:[0,.55,1]});
+  slides.forEach(s=>io.observe(s));
+
+  /* keyboard nav */
+  addEventListener('keydown',(ev)=>{
+    if(document.body.classList.contains('grid-mode')){
+      if(ev.key==='Escape'||ev.key.toLowerCase()==='g'){toggleGrid(false)}
+      return;
+    }
+    switch(ev.key){
+      case 'ArrowRight':case 'ArrowDown':case ' ':case 'PageDown':ev.preventDefault();go(current+1);break;
+      case 'ArrowLeft':case 'ArrowUp':case 'PageUp':ev.preventDefault();go(current-1);break;
+      case 'Home':ev.preventDefault();go(0);break;
+      case 'End':ev.preventDefault();go(slides.length-1);break;
+      case 'g':case 'G':toggleGrid(true);break;
+      case 'p':case 'P':togglePresenter(!document.body.classList.contains('presenting'));break;
+      case 'Escape':if(document.body.classList.contains('presenting'))togglePresenter(false);break;
+      case 'f':case 'F':if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.();break;
+    }
+  });
+
+  /* grid overview */
+  function toggleGrid(on){
+    document.body.classList.toggle('grid-mode',on);
+    if(on){
+      slides.forEach((s,i)=>s.onclick=()=>{toggleGrid(false);setTimeout(()=>go(i),30)});
+    }else{
+      slides.forEach(s=>s.onclick=null);setTimeout(()=>go(current),30);
+    }
+  }
+
+  /* per-slide animations: count-up + (charts handled lazily) */
+  const charts={};
+  function runSlide(slide){
+    const nums=slide.querySelectorAll('[data-count],[data-countup]');
+    if(reduce){ // jump to final values
+      nums.forEach(el=>el.textContent=fmt(+(el.dataset.count??el.dataset.countup)));
+    }else{
+      nums.forEach(countUp);
+    }
+    slide.querySelectorAll('canvas[data-chart]').forEach(initChart);
+  }
+
+  function fmt(n){return (n%1===0)?n.toLocaleString():n.toFixed(1)}
+  function countUp(el){
+    if(el._done)return; el._done=true;
+    const end=+(el.dataset.count??el.dataset.countup);
+    const start=+(el.dataset.from??0), dur=1100, t0=performance.now();
+    const dec=(end%1!==0||start%1!==0)?10:1; // keep one decimal if either is fractional
+    (function tick(t){
+      const p=Math.min(1,(t-t0)/dur), e=1-Math.pow(1-p,3); // easeOutCubic
+      el.textContent=fmt(Math.round((start+(end-start)*e)*dec)/dec);
+      if(p<1)requestAnimationFrame(tick);else el.textContent=fmt(end);
+    })(t0);
+  }
+
+  /* Chart.js — reads JSON from data-chart, themed via CSS vars */
+  function initChart(cv){
+    if(charts[cv.id]||!window.Chart)return;
+    const cfg=JSON.parse(cv.dataset.chart);
+    const css=getComputedStyle(document.body);
+    const accent=css.getPropertyValue('--accent').trim();
+    const accent2=css.getPropertyValue('--accent-2').trim();
+    const ink=css.getPropertyValue('--ink').trim();
+    const inkSoft=css.getPropertyValue('--ink-soft').trim();
+    const grid=css.getPropertyValue('--border').trim();
+    const palette=[accent, mix(accent,'#ffffff',.35), accent2, mix(accent2,'#ffffff',.4), inkSoft];
+    const ds=cfg.datasets.map((d,i)=>({...d,
+      backgroundColor:cfg.type==='line'?'transparent':palette[i%palette.length],
+      borderColor:cfg.type==='line'?palette[i%palette.length]:palette[i%palette.length],
+      borderWidth:cfg.type==='line'?3:0, borderRadius:cfg.type==='bar'?6:0,
+      tension:.35, pointRadius:cfg.type==='line'?3:0, fill:false}));
+    // value labels atop grouped bar charts (skip stacked — labels would collide)
+    const valueLabels={id:'valueLabels',afterDatasetsDraw(ch){
+      if(cfg.type!=='bar'||cfg.stacked)return;
+      const c=ch.ctx;c.save();
+      c.font='600 12px Inter, system-ui, sans-serif';c.fillStyle=ink;c.textAlign='center';
+      ch.data.datasets.forEach((d,di)=>{const m=ch.getDatasetMeta(di);if(m.hidden)return;
+        m.data.forEach((b,i)=>{const v=d.data[i];if(v==null)return;c.fillText(v,b.x,b.y-6);});});
+      c.restore();
+    }};
+    charts[cv.id]=new Chart(cv,{
+      type:cfg.type,
+      data:{labels:cfg.labels,datasets:ds},
+      plugins:[valueLabels],
+      options:{
+        responsive:true,maintainAspectRatio:false,
+        animation:{duration:reduce?0:900},
+        plugins:{legend:{labels:{color:inkSoft,font:{family:'Inter',size:12},boxWidth:12,boxHeight:12}}},
+        scales:{
+          x:{stacked:!!cfg.stacked,ticks:{color:inkSoft,font:{family:'Inter'}},grid:{display:false}},
+          y:{stacked:!!cfg.stacked,ticks:{color:inkSoft,font:{family:'Inter'}},grid:{color:grid},beginAtZero:true,grace:'8%'}
+        }
+      }
+    });
+  }
+  function mix(a,b,t){ // hex mix
+    const pa=hx(a),pb=hx(b);
+    return '#'+[0,1,2].map(i=>Math.round(pa[i]+(pb[i]-pa[i])*t).toString(16).padStart(2,'0')).join('');
+  }
+  function hx(h){h=h.replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');
+    return [0,2,4].map(i=>parseInt(h.substr(i,2),16));}
+
+  /* presenter mode — notes + elapsed timer + next-slide preview (press P) */
+  const pr=document.createElement('div');pr.className='presenter';
+  pr.innerHTML='<div class="pr-bar"><span class="lbl">Presenter</span><span class="clock">00:00</span><span class="count"></span></div>'
+    +'<div class="pr-main"><div class="pr-kicker">Now speaking</div><div class="pr-title"></div><div class="pr-notes"></div></div>'
+    +'<div class="pr-next"><div class="pr-kicker">Next up</div><div class="nt"></div></div>'
+    +'<div class="pr-foot">P exit presenter · ← → change slide</div>';
+  document.body.appendChild(pr);
+  const prTitle=pr.querySelector('.pr-title'),prNotes=pr.querySelector('.pr-notes'),
+        prNext=pr.querySelector('.nt'),prClock=pr.querySelector('.clock'),prCount=pr.querySelector('.count');
+  let prTimer=null,prStart=0;
+  function slideTitle(s){const h=s&&s.querySelector('h1,h2');return h?h.textContent.trim():'Slide';}
+  function renderPresenter(){
+    const s=slides[current];
+    prTitle.textContent=slideTitle(s);
+    prNotes.textContent=(s.dataset.notes||'').trim()||'No speaker notes for this slide. Add data-notes="…" to the section.';
+    prNext.textContent=current+1<slides.length?slideTitle(slides[current+1]):'— End of deck —';
+    prCount.textContent=(current+1)+' / '+slides.length;
+  }
+  function togglePresenter(on){
+    document.body.classList.toggle('presenting',on);
+    if(on){
+      prStart=performance.now();renderPresenter();
+      prTimer=setInterval(()=>{const t=Math.floor((performance.now()-prStart)/1000);
+        prClock.textContent=String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');},250);
+    }else if(prTimer){clearInterval(prTimer);prTimer=null;}
+  }
+
+  /* boot */
+  setActive(0); runSlide(slides[0]);
+})();
+</script>
+</body>
+</html>
